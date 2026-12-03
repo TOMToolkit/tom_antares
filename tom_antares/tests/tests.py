@@ -134,19 +134,23 @@ class TestAntaresDataservice(TestCase):
     def test_create_reduced_datums_from_query_duplicate_ignore_conflicts(self):
         """Test that we cannot add duplicate ReducedDatums.
         """
+        # Ingest lightcurve data
         number_of_datums = len(lightcurve_data)
         reduced_data = self.antares_query.create_reduced_datums_from_query(self.test_target, lightcurve_data)
         self.assertEqual(PhotometryReducedDatum.objects.filter(target=self.test_target).count(), number_of_datums)
         self.assertEqual(len(reduced_data), number_of_datums)
 
+        # Ingest same data and make sure same number of datums
         reduced_data2 = self.antares_query.create_reduced_datums_from_query(self.test_target, lightcurve_data)
         self.assertEqual(PhotometryReducedDatum.objects.filter(target=self.test_target).count(), number_of_datums)
         self.assertEqual(len(reduced_data2), number_of_datums)
 
+        # alter non-unique field for saved datums
         for phot in PhotometryReducedDatum.objects.filter(target=self.test_target):
             phot.source_name = 'not' + phot.source_name
             phot.save()
 
+        # make sure that duplicate data is still not ingested.
         reduced_data3 = self.antares_query.create_reduced_datums_from_query(self.test_target, lightcurve_data)
         self.assertEqual(PhotometryReducedDatum.objects.filter(target=self.test_target).count(), number_of_datums)
         self.assertEqual(len(reduced_data3), number_of_datums)
