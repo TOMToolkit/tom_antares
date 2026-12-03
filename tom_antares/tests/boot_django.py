@@ -17,6 +17,7 @@ urlpatterns = []
 def boot_django():
     settings.configure(
         BASE_DIR=BASE_DIR,
+        TARGET_TYPE='SIDEREAL',
         # SECURITY WARNING: keep the secret key used in production secret!
         DEBUG=True,
         ROOT_URLCONF=__name__,
