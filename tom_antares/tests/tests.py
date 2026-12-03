@@ -4,6 +4,7 @@ from unittest import mock
 from tom_antares.antares import AntaresDataService
 from tom_antares.tests.factories import LocusFactory, lightcurve_data
 from tom_targets.models import Target, TargetName
+from tom_dataproducts.models import PhotometryReducedDatum
 
 
 class TestAntaresDataservice(TestCase):
@@ -129,3 +130,23 @@ class TestAntaresDataservice(TestCase):
                     self.assertEqual(getattr(reduced_datum, key[1]), lightcurve_data[i][key[0]])
                 else:
                     self.assertIsNone(getattr(reduced_datum, key[1]))
+
+    def test_create_reduced_datums_from_query_duplicate_ignore_conflicts(self):
+        """Test that we cannot add duplicate ReducedDatums.
+        """
+        number_of_datums = len(lightcurve_data)
+        reduced_data = self.antares_query.create_reduced_datums_from_query(self.test_target, lightcurve_data)
+        self.assertEqual(PhotometryReducedDatum.objects.filter(target=self.test_target).count(), number_of_datums)
+        self.assertEqual(len(reduced_data), number_of_datums)
+
+        reduced_data2 = self.antares_query.create_reduced_datums_from_query(self.test_target, lightcurve_data)
+        self.assertEqual(PhotometryReducedDatum.objects.filter(target=self.test_target).count(), number_of_datums)
+        self.assertEqual(len(reduced_data2), number_of_datums)
+
+        for phot in PhotometryReducedDatum.objects.filter(target=self.test_target):
+            phot.source_name = 'not' + phot.source_name
+            phot.save()
+
+        reduced_data3 = self.antares_query.create_reduced_datums_from_query(self.test_target, lightcurve_data)
+        self.assertEqual(PhotometryReducedDatum.objects.filter(target=self.test_target).count(), number_of_datums)
+        self.assertEqual(len(reduced_data3), number_of_datums)
